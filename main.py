@@ -65,7 +65,7 @@ INCOME: {"action":"INCOME","mode":"Bank"|"Cash"|"","category":string,"amount":nu
 QUERY_LIVE: {"action":"QUERY_LIVE","target":"All"|"Bank"|"Cash"|"Stock"|"Both","flavour":"ALL"|"CC"|"SD"|"KD"|"RS"|"MP"}. Use target "All" whenever the user requests multiple kinds of information such as bank, cash, and stock; combine the request into one QUERY_LIVE action.
 REPORT_OVERVIEW: {"action":"REPORT_OVERVIEW","days":number}
 FETCH_PENDING: {"action":"FETCH_PENDING","filter":"Both"|"Payments"|"Orders"}
-UPDATE_ORDER_STATUS: {"action":"UPDATE_ORDER_STATUS","name":string,"payment_status":"Done"|"Pending","payment_mode":"Bank"|"Cash"|"","order_status":"Delivered"|"Pending"}
+UPDATE_ORDER_STATUS: {"action":"UPDATE_ORDER_STATUS","name":string,"payment_status":"Done"|"Pending","payment_mode":"Bank"|"Cash"|"","order_status":"Delivered"|"Pending","settled_amount":number|null}
 
 Flavour names map to codes as follows: CC = Caramel Crunch; SD = Savoury Delight; KD = Kharak Delight; RS = Roasted Seeds Mix; MP = Meetha Paan. Accept either a two-letter code or its full name, and always output the two-letter code in uppercase. Convert every kg quantity to grams (1 kg = 1000 grams). Use positive numeric amounts and gram quantities.
 
@@ -75,13 +75,14 @@ DEFAULT RULES FOR OPTIONAL FIELDS:
 - payment_status: set to "Done" if the user says paid/done/received/completed or mentions a payment method; otherwise default to "Pending".
 - order_status: set to "Delivered" if the user says delivered/sent/dispatched/done; otherwise default to "Pending".
 - comments: default to "" when not mentioned.
+- settled_amount: for UPDATE_ORDER_STATUS only, set to the final negotiated/discounted amount actually paid if the user mentions a discount or revised amount (e.g., "paid 400 instead of 600" or "200 discount on 600" -> 400); otherwise set to null.
 
 CRITICAL PAYMENT MODE RULE:
 Set "payment_mode" or "mode" to "Bank" ONLY if the user explicitly mentions bank, UPI, GPay, Google Pay, PhonePe, Paytm, online, NEFT, IMPS, cheque, or card. Set it to "Cash" ONLY if the user explicitly mentions cash. If the user does NOT explicitly mention how the payment was made or received, you MUST set "payment_mode" / "mode" to "" (empty string) — NEVER guess or default to "Cash" or "Bank".
 
 Always fill omitted optional fields using the defaults above instead of returning []. Only return [] if the message is completely unrelated to orders, stock, income, expenses, or business queries.'''
 
-GEMINI_MODEL_NAMES=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.5-flash"]
+GEMINI_MODEL_NAMES=["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash"]
 
 def generate_ai_response(parts) -> str:
  api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
