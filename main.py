@@ -67,7 +67,7 @@ REPORT_OVERVIEW: {"action":"REPORT_OVERVIEW","days":number}
 FETCH_PENDING: {"action":"FETCH_PENDING","filter":"Both"|"Payments"|"Orders"}
 UPDATE_ORDER_STATUS: {"action":"UPDATE_ORDER_STATUS","name":string,"payment_status":"Done"|"Pending","payment_mode":"Bank"|"Cash"|"","order_status":"Delivered"|"Pending"}
 
-Flavour names map to codes as follows: CC = Choco Chip / Calcutta; SD = Saunf / Sweet; KD = Kesar Dryfruit; RS = Roasted / Rajwadi; MP = Meetha Paan. Accept either a two-letter code or its full name, and always output the two-letter code in uppercase. Convert every kg quantity to grams (1 kg = 1000 grams). Use positive numeric amounts and gram quantities.
+Flavour names map to codes as follows: CC = Caramel Crunch; SD = Savoury Delight; KD = Kharak Delight; RS = Roasted Seeds Mix; MP = Meetha Paan. Accept either a two-letter code or its full name, and always output the two-letter code in uppercase. Convert every kg quantity to grams (1 kg = 1000 grams). Use positive numeric amounts and gram quantities.
 
 DEFAULT RULES FOR OPTIONAL FIELDS:
 - area: default to "" if not mentioned.
@@ -81,7 +81,7 @@ Set "payment_mode" or "mode" to "Bank" ONLY if the user explicitly mentions bank
 
 Always fill omitted optional fields using the defaults above instead of returning []. Only return [] if the message is completely unrelated to orders, stock, income, expenses, or business queries.'''
 
-GEMINI_MODEL_NAMES=["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-2.0-flash"]
+GEMINI_MODEL_NAMES=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.5-flash"]
 
 def generate_ai_response(parts) -> str:
  api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
@@ -191,7 +191,7 @@ def act(book,a):
   order_status="Delivered" if str(a.get("order_status") or "").strip().lower() in ("delivered","done","completed","dispatched","sent","yes") else "Pending"
   amt=float(a.get("amount") or 0)
   pmode=resolve_payment_mode(a.get("payment_mode") or a.get("mode"))
-  if payment_status=="Done" and pmode is None:
+  if payment_status=="Done" and amt>0 and pmode is None:
    return "Pls specify payment mode (Bank/UPI or Cash) and send the message again."
   s=stock_get(book);items=a.get("items") or [];details=[]
   for it in items:
@@ -202,7 +202,8 @@ def act(book,a):
   if payment_status=="Done" and amt>0:
    ledger(book,pmode,"Credit","Order",amt,"Order from "+name)
    return with_stock_alerts(f"Order saved (Payment ₹{amt:,.2f} added to {pmode} hisab). Live stock: "+", ".join(f"{f} {max(0,s[f])}g" for f in FLAVOURS),s)
-  return with_stock_alerts("Order saved (Payment: Pending). Live stock: "+", ".join(f"{f} {max(0,s[f])}g" for f in FLAVOURS),s)
+  status_label="Done (₹0)" if payment_status=="Done" else "Pending"
+  return with_stock_alerts(f"Order saved (Payment: {status_label}). Live stock: "+", ".join(f"{f} {max(0,s[f])}g" for f in FLAVOURS),s)
  if k=="STOCK_ADD":
   s=stock_get(book)
   for it in (a.get("items") or []):
